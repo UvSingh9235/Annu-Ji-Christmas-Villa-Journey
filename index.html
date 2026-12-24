@@ -1,0 +1,224 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Annu Ji — Christmas Villa Journey</title>
+<meta name="claude:search" content="A 3D scroll-driven Christmas villa journey dedicated to Annu Ji, with nine golden-hour stops: car arrival, guarded gate, lawn with Santa, pool, villa, gift hall, tree and cake, and sky lanterns.">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;800&family=Plus+Jakarta+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit;margin:0}body{background:#ffd9c7;color:#4a1530;font:500 16px/1.65 'Plus Jakarta Sans',sans-serif}
+#space{height:1000vh}canvas#gl{position:fixed;inset:0;display:block}
+button{font:700 14px 'Plus Jakarta Sans',sans-serif;color:#4a1530;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid #b3163d}
+.go{background:linear-gradient(135deg,#ffe9a8,#e6b24a);border-radius:30px;padding:12px 20px;box-shadow:0 0 22px #ffd36b}
+#acts{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:0 10px}
+#mute{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:50%;background:#fff9;font-size:20px;z-index:3}
+#title{position:fixed;left:50%;transform:translateX(-50%);top:calc(68px + env(safe-area-inset-top,0px));width:max-content;max-width:92vw;text-align:center;font:800 clamp(22px,4vw,44px)/1.3 'Playfair Display',serif;background:#fff6eed9;padding:6px 20px;border-radius:14px}
+#veil{position:fixed;inset:0;background:#7a2a4a44;display:none;place-items:center;padding:16px;z-index:5}
+#card{width:min(540px,100%);max-height:85vh;overflow:auto;background:#fff8f2e6;backdrop-filter:blur(16px);border:2px solid #e6b24a;border-radius:24px;padding:26px;text-align:center}
+#card h2{font:800 25px/1.3 'Playfair Display',serif;margin-bottom:14px}#card p{white-space:pre-line;margin-bottom:18px}
+.flips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.flips button{min-height:150px;padding:10px;border-radius:16px;background:#ffdfe6;transition:transform .5s;font-size:15px}
+.flips button.f{transform:rotateY(360deg);background:#fff0c2;font-weight:500;font-size:13px}
+.coupon{border:3px dashed #b3163d;background:#ffe6a3;border-radius:16px;padding:18px;margin-bottom:18px;font:800 20px/1.5 'Playfair Display',serif}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:#fff9;backdrop-filter:blur(12px);border-radius:16px;padding:6px 4px 10px}
+#dots{display:flex}#dots button{flex:1;background:none;font-size:18px;opacity:.4}#dots button.on{opacity:1}
+#track{position:relative;height:3px;margin:0 6%;background:#c8962e66}
+#ind{position:absolute;top:-5px;width:13px;height:13px;margin-left:-6px;border-radius:50%;background:#c8962e;box-shadow:0 0 10px #fc4}
+</style></head><body><div id="space"></div><canvas id="gl"></canvas><p id="hint"></p>
+<button id="mute" aria-label="Mute music">🔊</button><h1 id="title"></h1><div id="acts"></div>
+<nav aria-label="Journey"><div id="dots"></div><div id="track"><div id="ind"></div></div></nav>
+<div id="veil"><div id="card" role="dialog" aria-modal="true" aria-labelledby="ct"><h2 id="ct"></h2><div id="cb"></div><button class="go" id="close">Close</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id);
+try{await Promise.race([Promise.all([document.fonts.load('800 80px "Playfair Display"'),document.fonts.load('700 40px "Plus Jakarta Sans"')]),new Promise(r=>setTimeout(r,2000))])}catch(e){}
+if(!window.THREE){$('hint').textContent='The 3D library did not load. Please refresh.';return}
+const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z),R=(a,b)=>a+Math.random()*(b-a);
+const ren=new T.WebGLRenderer({canvas:$('gl'),antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new T.Scene();sc.fog=new T.Fog(0xf6cfc4,90,420);
+const cam=new T.PerspectiveCamera(60,1,.3,2000);
+sc.add(new T.HemisphereLight(0xfff4e8,0xc9a8c8,.82));
+const sun=new T.DirectionalLight(0xffd9a0,.55);sun.position.set(30,60,20);sc.add(sun);
+
+const sky=new T.Mesh(new T.SphereGeometry(900,24,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
+vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+fragmentShader:'varying vec3 d;void main(){float h=max(d.y,0.);vec3 c=mix(vec3(.82,.72,.93),vec3(1.,.82,.66),smoothstep(0.,.2,h));c=mix(c,vec3(.66,.84,1.),smoothstep(.25,.8,h));gl_FragColor=vec4(c,1.);}'}));
+sc.add(sky);
+
+const mats={},M=(c,o)=>o?new T.MeshPhongMaterial(Object.assign({color:c},o)):(mats[c]=mats[c]||new T.MeshLambertMaterial({color:c}));
+const add=(g,m,x,y,z,p=sc)=>{const o=new T.Mesh(g,typeof m=='number'?M(m):m);o.position.set(x,y,z);p.add(o);return o};
+const box=(w,h,d,c,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),c,x,y,z,p);
+const cyl=(a,b,h,c,x,y,z,s=14,p)=>add(new T.CylinderGeometry(a,b,h,s),c,x,y,z,p);
+const ball=(r,c,x,y,z,p)=>add(new T.SphereGeometry(r,12,10),c,x,y,z,p);
+const glow=(c)=>new T.MeshBasicMaterial({color:c});
+const gold=M(0xe0ad45,{shininess:90,specular:0xfff0b0,emissive:0x4a3000});
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.anisotropy=4;return t}
+function sign(lines,bg,fg,w=1024,h=384){return tex(w,h,g=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle='#d8a63d';g.lineWidth=16;g.strokeRect(14,14,w-28,h-28);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+lines.forEach((s,i)=>{let f=i?h*.16:h*.3;g.font=`800 ${f}px "Playfair Display",serif`;const m=g.measureText(s).width;if(m>w*.86)g.font=`800 ${f*w*.86/m}px "Playfair Display",serif`;g.fillText(s,w/2,h*(lines.length>1?.4+i*.33:.5))})})}
+const flat=(t,w,h,x,y,z,o={})=>add(new T.PlaneGeometry(w,h,20,6),new T.MeshBasicMaterial(Object.assign({map:t,side:T.DoubleSide},o)),x,y,z);
+const tick=[];
+
+function pine(x,z,s,lit){const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(s);sc.add(g);cyl(.3,.4,1.5,0x7a4a2e,0,.7,0,8,g);
+for(let i=0;i<3;i++){cyl(0,2.4-i*.6,2.6,0x1f7a58,0,2.4+i*1.4,0,9,g);cyl(0,1-i*.2,.9,0xffffff,0,3.35+i*1.4,0,9,g)}
+if(lit)for(let i=0;i<14;i++){const a=i*1.9,r=2.1-i*.12;ball(.13,glow(0xffd45a),Math.cos(a)*r,1.6+i*.34,Math.sin(a)*r,g)}}
+function peak(x,z,r,h){cyl(0,r,h,0xb9a3cf,x,h/2-2,z,7);cyl(0,r*.42,h*.42,0xfff1e4,x,h*.79-1.8,z,7)}
+
+
+ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,far:200});sun.shadow.bias=-.0008;sc.add(sun.target);
+/* canvas materials: colour, bump and roughness */
+const made={};function surf(kind,rx,ry){const key=kind+rx+'_'+ry;if(made[key])return made[key];const t=tex(512,512,g=>{const base={stone:[228,208,174],cobble:[188,166,148],grass:[82,128,62],roof:[132,72,60],marble:[240,230,214]}[kind];
+g.fillStyle=`rgb(${base})`;g.fillRect(0,0,512,512);const shade=d=>`rgb(${base.map(v=>v+d|0)})`;
+if(kind=='stone'||kind=='roof'){const h=kind=='roof'?32:64;for(let y=0;y<512;y+=h)for(let x=-(y/h%2)*64;x<512;x+=128){g.fillStyle=shade(R(-18,14));g.fillRect(x+3,y+3,122,h-6)}}
+if(kind=='cobble')for(let y=0;y<512;y+=42)for(let x=0;x<512;x+=42){g.fillStyle=shade(R(-30,28));g.beginPath();g.ellipse(x+21+(y/42%2)*16,y+21,19,17,R(0,3),0,7);g.fill()}
+if(kind=='marble'){for(let i=0;i<16;i++){g.fillStyle=(i+(i>>2))%2?'#d9bd8a':'#f5ecdc';g.fillRect(i%4*128+2,(i>>2)*128+2,124,124)}g.strokeStyle='#a8906866';for(let i=0;i<30;i++){g.beginPath();let x=R(0,512),y=R(0,512);g.moveTo(x,y);g.bezierCurveTo(x+R(-80,80),y+40,x+R(-80,80),y+80,x+R(-90,90),y+130);g.stroke()}}
+for(let i=0;i<9000;i++){g.fillStyle=shade(R(-40,36));g.fillRect(R(0,512),R(0,512),2,kind=='grass'?7:2)}});
+t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);
+return made[key]=new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.12,roughnessMap:t,roughness:kind=='marble'?.45:1})}
+const stone=surf('stone',3,3),trim=M(0xf4e7cc),iron=new T.MeshStandardMaterial({color:0x241c22,metalness:.7,roughness:.35});
+const plane=(w,d,m,x,y,z)=>{const q=add(new T.PlaneGeometry(w,d),m,x,y,z);q.rotation.x=-Math.PI/2;return q};
+plane(400,520,surf('grass',60,80),0,-.05,-80);plane(14,75,surf('cobble',4,20),0,.02,38);plane(12,100,surf('cobble',3,24),0,.03,-48);
+/* foliage built from leaf clusters */
+const leafGeo=new T.IcosahedronGeometry(1,0),dummy=new T.Object3D(),col=new T.Color();
+function foliage(x,y,z,r,h,n,hex,cone){const m=new T.InstancedMesh(leafGeo,new T.MeshStandardMaterial({roughness:.9,flatShading:true}),n);
+for(let i=0;i<n;i++){const u=Math.random(),a=R(0,7),rad=cone?r*(1-u)*R(.65,1.05)+.15:r*Math.sin(Math.PI*(u*.9+.05))*R(.6,1);dummy.position.set(x+Math.cos(a)*rad,y+u*h,z+Math.sin(a)*rad);dummy.rotation.set(R(0,3),a,R(0,3));const s=r*R(.12,.22);dummy.scale.set(s,s*.45,s);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,col.setHex(hex).offsetHSL(0,0,R(-.07,.09)))}sc.add(m)}
+function lights(x,y,z,r,h,n){for(let i=0;i<n;i++){const u=i/n,a=i*2.4,k=r*(1-u)+.2,l=ball(.11,glow(i%4?0xffdc6a:0xff6a6a),x+Math.cos(a)*k,y+u*h,z+Math.sin(a)*k);if(i%3==0)tick.push(t=>l.visible=Math.sin(t*3+i)>-.6)}}
+const cypress=(x,z)=>{foliage(x,.4,z,1.5,9,260,0x2c5e3c,1);lights(x,.8,z,1.4,8,24)};
+const tree=(x,z)=>{cyl(.35,.6,4,0x6b4430,x,2,z,8);for(const s of[-1,1])cyl(.12,.25,2.6,0x6b4430,x+s*.8,4,z,6).rotation.z=-s*.7;foliage(x,3.2,z,3.2,4.5,320,0x4f7d38);lights(x,3.5,z,3,4,20)};
+const lamp=(x,z,lit)=>{cyl(.12,.2,4.5,iron,x,2.25,z,8);ball(.42,glow(0xffd27a),x,4.8,z);cyl(0,.55,.4,iron,x,5.3,z,8);if(lit){const q=new T.PointLight(0xffb04a,.6,18);q.position.set(x,4.8,z);sc.add(q)}};
+for(let z=68;z>8;z-=10){for(const s of[-1,1]){box(1.2,2.4,9,stone,s*11,1.2,z);box(1.6,.3,9.4,trim,s*11,2.5,z);tree(s*(15+R(0,4)),z);lamp(s*8.2,z-5,z==38)}}
+/* people */
+function person(type,x,y,z,ry=0){const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;sc.add(g);
+const C={girl:0xb3163d,guard:0x1f2c5c,santa:0xc4172c,boy:0x141218,guest:[0x2f7d6d,0x8a4b9c,0xc98a2e][Math.abs(x|0)%3]}[type],skin=0xeeb794;
+const P=(geo,m,a,b,c,par=g)=>add(geo,m,a,b,c,par),B=(w,h,d,m,a,b,c)=>box(w,h,d,m,a,b,c,g);
+for(const s of[-1,1]){cyl(.17,.14,1.5,type=='santa'?C:0x2a2630,s*.24,.75,0,8,g);B(.3,.18,.52,0x1a1418,s*.24,.09,.1)}
+if(type=='girl'){cyl(.36,.95,1.8,C,0,1.55,0,20,g);cyl(.42,.34,1,0xf3e3c4,0,2.65,0,16,g)}else cyl(type=='santa'?.6:.46,type=='santa'?.72:.48,1.65,C,0,2.25,0,16,g);
+if(type=='boy'){B(.24,1,.06,0xffffff,0,2.55,.46);for(const s of[-1,1])B(.1,1.1,.08,0x2a2630,s*.18,2.55,.48).rotation.z=-s*.14}
+if(type=='santa'){cyl(.74,.74,.22,0x1a1418,0,1.9,0,16,g);B(.3,.26,.1,gold,0,1.9,.74);P(new T.SphereGeometry(.75,12,10),M(0x7a4a2e),-.9,2.1,-.5)}
+P(new T.SphereGeometry(.42,24,18),M(skin),0,3.45,0);for(const s of[-1,1])P(new T.SphereGeometry(.05,6,6),M(0x241c22),s*.14,3.52,.39);
+P(new T.TorusGeometry(.13,.025,6,12,Math.PI),M(0xa8324a),0,3.32,.39).rotation.z=Math.PI;
+const hair=P(new T.SphereGeometry(.47,20,14,0,7,0,1.7),M(type=='santa'?0xffffff:0x2a1710),0,3.53,-.05);hair.rotation.x=-.35;
+if(type=='girl'){cyl(.36,.48,1.3,0x2a1710,0,3,-.27,14,g);P(new T.TorusGeometry(.06,.018,6,12),gold,.08,3.4,.43)}
+if(type=='santa'){for(let i=0;i<9;i++)P(new T.SphereGeometry(.17,8,8),M(0xffffff),Math.cos(i)*.24,3.1-i%3*.14,.3);cyl(0,.45,.8,C,0,4.15,0,12,g);P(new T.SphereGeometry(.14,8,8),M(0xffffff),0,4.6,0)}
+if(type=='guard'){cyl(.4,.44,.4,0x141a38,0,3.95,0,16,g);B(.6,.08,.3,0x141218,0,3.78,.4);B(.14,1.4,.05,gold,0,2.3,.48).rotation.z=.6}
+const arms=[-1,1].map(s=>{const a=new T.Group();a.position.set(s*.55,2.9,0);a.rotation.z=s*.18;g.add(a);cyl(.14,.11,1.3,C,0,-.6,0,8,a);P(new T.SphereGeometry(.13,8,8),M(skin),0,-1.3,0,a);return a});
+return{g,arms}}
+const wave=q=>tick.push(t=>q.arms[1].rotation.z=2.5+Math.sin(t*4+q.g.position.x)*.3);
+const giftbox=(x,y,z,s=1,c=0xc01c43,par=sc)=>{const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(s);par.add(g);box(1,1,1,c,0,0,0,g);box(1.05,1.05,.18,gold,0,0,0,g);box(.18,1.05,1.05,gold,0,0,0,g);add(new T.TorusGeometry(.2,.07,8,16),gold,0,.65,0,g);return g};
+const sparkle=(x,y,z,r,n,c)=>{const a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([R(-r,r),R(-r,r),R(-r,r)],i*3);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));const q=new T.Points(g,new T.PointsMaterial({color:c,size:.2,transparent:true}));q.position.set(x,y,z);sc.add(q);return q};
+/* 0 welcome arch, sedan, Annu */
+for(const s of[-1,1]){box(1.4,11,1.4,stone,s*8,5.5,27)}
+flat(sign(['WELCOME ANNU JI'],'#7d0f2e','#ffd96a',1024,192),17,3.2,0,10.5,27);
+const car=new T.Group();car.position.set(4,0,40);sc.add(car);
+const paint=new T.MeshStandardMaterial({color:0x15131a,metalness:.8,roughness:.2});
+function profile(pts,w,m){const sh=new T.Shape();pts.forEach((q,i)=>i?sh.quadraticCurveTo(q[0],q[1],q[2],q[3]):sh.moveTo(q[0],q[1]));const g=new T.ExtrudeGeometry(sh,{depth:w,bevelEnabled:true,bevelSize:.18,bevelThickness:.2,bevelSegments:4});const q=add(g,m,-w/2,0,0,car);q.rotation.y=Math.PI/2;return q}
+profile([[-3.6,.7],[-3.8,1.6,-3,1.75],[0,2,2,1.75],[3.6,1.6,3.6,1],[3.6,.7,3.2,.7],[0,.6,-3.6,.7]],2.6,paint);
+profile([[-2,1.8],[-1.2,2.8,-.4,2.85],[1,3,1.8,1.8],[0,1.8,-2,1.8]],2.2,new T.MeshStandardMaterial({color:0x9ccbe0,metalness:.9,roughness:.1}));
+for(const x of[-1.45,1.45])for(const z of[-2.3,2.3]){add(new T.TorusGeometry(.52,.22,10,24),M(0x141218),x,.75,z,car).rotation.y=Math.PI/2;cyl(.35,.35,.3,gold,x,.75,z,12,car).rotation.z=Math.PI/2}
+const door=box(.12,1.2,1.7,paint,-2.1,1.35,.4,car);door.rotation.y=-.9;
+const g0=person('girl',.6,0,40,-.5);wave(g0);const sp0=sparkle(.6,2.5,40,2,120,0xffd34d);tick.push(t=>sp0.rotation.y=t*.6);
+/* 1 gate and saluting guards */
+for(const s of[-1,1]){box(2.6,11,2.6,stone,s*7.5,5.5,0);box(3.2,.6,3.2,trim,s*7.5,11.2,0);ball(.8,glow(0xffd27a),s*7.5,12.3,0);box(14,4,1,stone,s*16,2,0);
+const leaf=new T.Group();leaf.position.set(s*6,0,0);leaf.rotation.y=s*1.25;sc.add(leaf);for(let i=0;i<9;i++){cyl(.09,.09,7,iron,-s*i*.68,3.5,0,6,leaf);ball(.17,gold,-s*i*.68,7.1,0,leaf)}for(const y of[1,5.8])box(5.8,.18,.18,iron,-s*2.9,y,0,leaf);
+const q=person('guard',s*4.6,0,4);const arm=q.arms[s<0?1:0],dir=s<0?1:-1;tick.push((t,dt,st)=>{const k=Math.max(0,1-Math.abs(st-1)*2);arm.rotation.z=dir*(.18+k*2.4);arm.rotation.x=-k*.5})}
+box(15,.4,.6,gold,0,11.4,0);flat(sign(["ANNU'S ROYAL VILLA"],'#2b1020','#ffdc6a',1024,176),13,2.3,0,12.8,.2,{fog:false});
+/* 2 lawn, balustrades, banners, Santa */
+for(const s of[-1,1]){for(let z=-6;z>-44;z-=2){cyl(.2,.3,1.3,trim,s*7,.65,z,8);box(.6,.25,2,trim,s*7,1.4,z);foliage(s*8.4,0,z,1,1.3,36,0x3f7040)}
+for(const z of[-12,-38]){lamp(s*7,z,z==-38);cypress(s*13,z-5)}
+[['MERRY CHRISTMAS','ANNU JI'],['MOST SPECIAL','GUEST']].forEach((w,i)=>{if((s<0)==(i==0)){const b=flat(sign(w,'#a5123a','#ffe39a',512,768),4.2,6.3,s*10,6,-26);b.rotation.y=-s*.4;cyl(.12,.12,10,gold,s*10,5,-26.2,8);tick.push(t=>{b.rotation.y=-s*.4+Math.sin(t*1.8+i)*.12})}})}
+const santa=person('santa',-4.3,0,-31,.5);wave(santa);giftbox(-3,2,-29.8,.9);
+/* 3 pool */
+const rip=tex(256,256,g=>{g.fillStyle='#38c6d6';g.fillRect(0,0,256,256);g.strokeStyle='#c8fbff99';g.lineWidth=2;for(let i=0;i<90;i++){g.beginPath();g.arc(R(0,256),R(0,256),R(8,30),0,R(1,3));g.stroke()}});rip.wrapS=rip.wrapT=T.RepeatWrapping;rip.repeat.set(2,3);
+const water=add(new T.PlaneGeometry(13,22,40,60),new T.MeshPhongMaterial({map:rip,shininess:250,specular:0xffc890,emissive:0x0a5a68}),11,.35,-62);water.rotation.x=-Math.PI/2;
+const wp=water.geometry.attributes.position;tick.push(t=>{for(let i=0;i<wp.count;i++)wp.setZ(i,Math.sin(wp.getX(i)*1.6+t*2)*.07+Math.cos(wp.getY(i)*1.1+t*1.6)*.07);wp.needsUpdate=true;water.geometry.computeVertexNormals();rip.offset.set(t*.02,t*.035)});
+for(const s of[-1,1]){box(1,.6,23,trim,11+s*7,.3,-62);box(15,.6,1,trim,11,.3,-62+s*11.5)}
+for(let z=-55;z>-72;z-=7){box(1.6,.3,3.4,0xfff4e4,21,.8,z);box(1.6,.2,1.4,0xfff4e4,22,1.4,z).rotation.z=.7;lamp(19,z-3)}
+for(let z=-54;z>-72;z-=5)ball(.3,glow(0xd8ffff),5,.4,z);
+const staff=person('santa',0,0,-66,.6);box(1.6,.1,1,gold,.6,2.1,-65.2);giftbox(.3,2.45,-65.2,.6);giftbox(1,2.4,-65.2,.5,0x12885a);
+/* 4 villa facade, rooftop sign, steps, guests */
+const win=tex(256,384,g=>{const gr=g.createLinearGradient(0,0,0,384);gr.addColorStop(0,'#fff0b8');gr.addColorStop(1,'#f0a94a');g.fillStyle='#f4e7cc';g.fillRect(0,0,256,384);g.fillStyle=gr;g.beginPath();g.moveTo(28,360);g.lineTo(28,128);g.arc(128,128,100,Math.PI,0);g.lineTo(228,360);g.fill();g.strokeStyle='#4a2a20';g.lineWidth=10;g.stroke();g.fillRect(124,32,8,330);g.fillStyle='#4a2a20';g.fillRect(124,32,8,330);g.fillRect(28,200,200,8)});
+for(const s of[-1,1]){box(28,26,3,stone,s*19,13,-110);box(5,30,5,stone,s*34,15,-110);add(new T.ConeGeometry(4.5,7,4),surf('roof',2,2),s*34,33.5,-110).rotation.y=.785;
+for(let c=0;c<4;c++){const x=s*(9+c*6.5);for(const y of[6,14,21.5]){flat(win,3,y>20?4:5,x,y,-108.4);if(y==14){box(4.4,.3,1.6,trim,x,11.3,-107.8);box(4.4,.15,.15,iron,x,12.7,-107);for(let k=-4;k<5;k++)box(.1,1.4,.1,iron,x+k*.5,12,-107)}}box(.7,26,.7,trim,x+s*3.2,13,-108.4)}
+cypress(s*9,-94);cypress(s*29,-98);lamp(s*7.5,-95,1)}
+box(10,15,3,stone,0,18.5,-110);for(const y of[10,18,26])box(68,.7,4,trim,0,y,-110);box(64,3,7,surf('roof',16,1),0,28,-112);
+flat(sign(['ANNU JI'],'#2b1020','#ffdc6a',1024,256),20,5,0,32.5,-109,{fog:false});
+for(let i=0;i<7;i++){const h=(i+1)*.29,z=-96-i*2.2;box(13,h,2.2,surf('marble',3,1),0,h/2,z);box(5,.06,2.25,0xb3163d,0,h+.04,z)}
+for(const s of[-1,1]){wave(person('guest',s*5,.9,-100,-s*.3));wave(person('guest',s*5.4,1.7,-105,-s*.3));const d=box(.35,10,4.6,0x6b3a24,s*5,7,-112.4);box(.4,6,3,glow(0xffd98a),s*5,7.5,-112.4)}
+/* 5 hall */
+plane(34,76,surf('marble',4,9),0,2.05,-148);
+for(const s of[-1,1]){box(1,20,75,stone,s*17,12,-148);for(let z=-120;z>-180;z-=14){cyl(.8,.9,17,surf('stone',2,5),s*12,10.5,z);box(2.4,.7,2.4,gold,s*12,19,z);ball(.4,glow(0xffcf6a),s*16.2,10,z-7)}
+box(11,20,1,stone,s*11.5,12,-186)}
+box(12,6,1,stone,0,19,-186);box(34,.6,76,0xf6e8cf,0,22.3,-148);
+[[-5,-128],[5,-134]].forEach(([x,z])=>{cyl(1,1.2,1.4,trim,x,2.7,z);const b=giftbox(x,4.2,z,1.3);tick.push(t=>b.rotation.y=t*.6)});
+const ch=new T.Group();ch.position.set(0,17,-135);sc.add(ch);[[4,0],[2.4,1.3]].forEach(([r,y])=>{add(new T.TorusGeometry(r,.12,8,40),gold,0,y,0,ch).rotation.x=Math.PI/2;for(let i=0;i<r*7;i++){const a=i/(r*7)*6.283;add(new T.OctahedronGeometry(.3),glow(0xfff0c0),Math.cos(a)*r,y-.6,Math.sin(a)*r,ch)}});
+for(const z of[-135,-162]){const q=new T.PointLight(0xffc27a,.7,40);q.position.set(0,15,z);sc.add(q)}
+/* 6 tree, cake, gifts */
+cyl(.8,1,3,0x6b4430,-5,3.5,-168);foliage(-5,4,-168,6,13,1500,0x1d6b45,1);lights(-5,4.3,-168,5.8,12.4,110);
+for(let i=0;i<45;i++){const u=i/45,a=i*2.4,r=5.6*(1-u);ball(.33,i%2?gold:new T.MeshStandardMaterial({color:0xc4123c,metalness:.6,roughness:.2}),-5+Math.cos(a)*r,4.6+u*11.5,-168+Math.sin(a)*r)}
+add(new T.OctahedronGeometry(1),glow(0xffe14d),-5,17.8,-168);for(let i=0;i<9;i++)giftbox(-5+Math.cos(i*.7)*6,2.8,-168+Math.sin(i*.7)*5,1.2+i%3*.3,[0xc01c43,0x12885a,0xf4e7cc][i%3]);
+cyl(2.3,2.3,.25,surf('marble',2,2),1,4,-156,32);cyl(.4,.8,1.9,gold,1,3,-156);
+[[1.6,.8,4.55],[1.15,.75,5.33],[.7,.7,6.05]].forEach(([r,h,y])=>{cyl(r,r,h,0xfff3e2,1,y,-156,32);add(new T.TorusGeometry(r,.09,8,40),M(0xc4123c),1,y+h/2,-156).rotation.x=Math.PI/2});
+const flames=[];for(let i=0;i<7;i++){const a=i*.9,x=1+Math.cos(a)*.45,z=-156+Math.sin(a)*.45;cyl(.05,.05,.5,0xffd1dc,x,6.65,z,6);const f=ball(.09,glow(0xffa928),x,7,z);f.scale.y=2;f.visible=false;flames.push(f);tick.push(t=>f.scale.y=2+Math.sin(t*11+i)*.4)}
+const conf=sparkle(1,8,-156,5,500,0xffc928);conf.visible=false;tick.push((t,dt)=>{if(conf.visible){conf.position.y-=dt*1.4;conf.rotation.y+=dt;if(conf.position.y<1)conf.visible=false}});
+/* 7 final gift moment */
+const g7=person('girl',7.3,2,-162.5,-.9),boy=person('boy',4,2,-163.5,1.2);
+const fg=giftbox(5,4.3,-163,.8,0x9c0f30);tick.push((t,dt,st)=>{const k=Math.min(1,Math.max(0,st-6.2)/.7);boy.g.position.x=2.5+k*1.8;fg.position.x=boy.g.position.x+1;fg.rotation.y=t*.8;boy.arms.forEach(a=>a.rotation.x=-1.1)});
+const sp7=sparkle(5.3,4.5,-163,1,60,0xffe27a);tick.push(t=>sp7.rotation.y=t);
+/* 8 finale terrace */
+plane(44,44,surf('marble',8,8),0,2,-208);
+for(let x=-20;x<=20;x+=2){cyl(.22,.32,1.4,trim,x,2.7,-228,8);box(2,.25,.6,trim,x,3.5,-228)}
+[['boy',-1.4],['girl',1.4],['santa',-5],['guard',-10],['guard',10],['guest',5],['guest',-7.5],['guest',7.5]].forEach(([k,x])=>{const q=person(k,x,2,-210-Math.abs(x)*.3);if(k!='boy'&&k!='girl')wave(q)});
+flat(sign(['Merry Christmas, Annu Ji ✨','Always Here For You'],'#4a1035','#ffdc6a'),18,6.75,0,15,-227,{fog:false});
+for(const x of[-18,18])cypress(x,-222);
+const sky8=[];for(let i=0;i<60;i++){const l=cyl(.7,.45,1.3,glow(i%3?0xffb347:0xff7e5a),R(-45,45),R(3,45),R(-285,-232),10);sky8.push(l)}tick.push((t,dt)=>sky8.forEach((l,i)=>{l.position.y+=dt*(1.2+i%3*.5);if(l.position.y>48)l.position.y=3}));
+[[-16,26,0xffd34d],[14,31,0xff5c8a],[0,36,0x7ee8ff]].forEach(([x,y,c],i)=>{const f=sparkle(x,y,-260,1,220,c);tick.push(t=>{const k=(t*.45+i*.33)%1;f.scale.setScalar(1+k*10);f.material.opacity=1-k})});
+/* shadows */
+sc.traverse(m=>{if(m.isMesh&&m!==sky&&!m.material.isMeshBasicMaterial){m.castShadow=m!==water;m.receiveShadow=true}});
+/* surprises */
+const B={2:[['Open Santa’s Gift 🎁','Ek GC Se Shuru Hui Kahani ✨','Ladaiyon se shuru hua rishta aaj sabse zyada samajhne wala bond ban gaya.']],
+3:[['Open Gift 🎁','Dil Ka Connection & Momos Pass 🥟','Mood match hona, momos jaana, bukhar me bhi ek jaisa feel hona — ye ittefaq nahi hai. Official Free Momos Pass: Valid Anytime!']],
+5:[['Aankhein, Nath & Zulfein ✨','Aankhein, Nath & Zulfein ✨','In aankhon ki gehrai, chhoti si nath, khule wavy baal aur masoom muskaan — sab kuch 10/10.'],['Kabhi Rona Mat 🤍','Kabhi Rona Mat 🤍','Faltu logon ki baaton par tension mat lo. Tum udaas hoti ho toh mujhe bhi takleef hoti hai. Koi bhi problem ho, hamesha mujhse batana.']],
+6:[['Light Candles & Cut Cake 🎂','For Annu Ji 🎂','Log bachte hain samundar se, lekin hum tumhari aankhon me doobne ko taiyaar hain... Log kehte hain chaand ka tukda ho tum, hum kehte hain chaand hai tukda tumhara.']],
+7:[['Accept The Final Gift 💝','The Final Gift 💝','Jabse tumse mila hoon, sukoon sirf tumhare paas milta hai. Tumhari har chhoti baat notice karta hoon, aur koi tumhe kuch kahe toh gussa aa jata hai. Jise jaana tha wo chala gaya, par aakhir me mujhe koi mil gaya jo mujhe sach me samajhta hai. Bas ek guzarish — kabhi akela chhod kar mat jaana.']]};
+const el=(tag,cls,txt,par)=>{const e=document.createElement(tag);e.className=cls;e.textContent=txt;par.append(e);return e};
+let back;
+function open(title,text,kind){back=document.activeElement;$('ct').textContent=title;const b=$('cb');b.textContent='';
+if(kind=='flip'){const g=el('div','flips','',b);F.forEach(([a,c])=>{const k=el('button','',a,g);k.onclick=()=>{const on=k.classList.toggle('f');k.textContent=on?c:a}})}else el('p',kind||'',text,b);
+$('veil').style.display='grid';document.documentElement.style.overflow='hidden';$('close').focus()}
+const shut=()=>{$('veil').style.display='none';document.documentElement.style.overflow='';back&&back.focus&&back.focus({preventScroll:true})};
+$('close').onclick=shut;$('veil').onclick=e=>{if(e.target==$('veil'))shut()};addEventListener('keydown',e=>{if(e.key=='Escape')shut()});
+const groups=Array.from({length:9},(_,i)=>{const g=el('div','','',$('acts'));g.style.cssText='display:none;gap:10px;flex-wrap:wrap;justify-content:center';
+(B[i]||[]).forEach(([label,title,text])=>el('button','go',label,g).onclick=()=>{if(i==6){flames.forEach(f=>f.visible=true);conf.position.y=9;conf.visible=true;setTimeout(()=>open(title,text,''),1200)}else open(title,text,'')});return g});
+/* music box */
+let ac,vol,muted=false;
+function music(){if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();ac.resume();vol=ac.createGain();vol.gain.value=muted?0:.12;vol.connect(ac.destination);
+const N=[659,659,659,0,659,659,659,0,659,784,523,587,659,0,0,0,698,698,698,698,698,659,659,659,659,587,587,659,587,0,784,0];let k=0;
+setInterval(()=>{const f=N[k++%N.length];if(!f||ac.state!='running')return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f*2;g.gain.setValueAtTime(.6,t);g.gain.exponentialRampToValueAtTime(.001,t+1.1);o.connect(g).connect(vol);o.start(t);o.stop(t+1.2)},320)}
+for(const e of['click','touchend','keydown'])addEventListener(e,()=>{music();ac&&ac.resume()});
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';$('mute').setAttribute('aria-label',muted?'Unmute music':'Mute music');if(vol)vol.gain.value=muted?0:.12};
+
+/* camera */
+const curve=a=>new T.CatmullRomCurve3(a.map(q=>V(...q)),false,'centripetal');
+const camPath=curve([[-5,4.5,57],[0,5,17],[1,5,-15],[-4,9,-44],[0,9,-66],[0,7,-117],[1,8,-143],[6,6,-151],[0,9,-191]]);
+const lookPath=curve([[2,2.5,38],[0,6,0],[-3,3,-32],[9,0,-64],[0,13,-110],[0,6,-140],[-1,6,-164],[5.5,4.5,-163],[0,10,-225]]);
+const lens=[camPath,lookPath].map(c=>c.getLengths(900));
+const at=(c,k,p)=>{const f=p*900,i=Math.min(899,f|0),L=lens[k];return c.getPointAt((L[i]+(L[i+1]-L[i])*(f-i))/L[900])};
+const names=['Welcome, Annu Ji','Aapka shandaar swagat hai, Annu Ji ✨','Royal Lawn','Poolside Terrace','Annu’s Royal Villa','Hall of Gifts','Christmas Tree & Cake','The Final Gift','Merry Christmas, Annu Ji ✨ — Always Here For You.'];
+const max=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight);
+const dots=names.map((s,i)=>{const b=el('button','','●',$('dots'));b.setAttribute('aria-label',s);b.title=b.getAttribute('aria-label');b.onclick=()=>scrollTo({top:i/8*max(),behavior:'smooth'});return b});
+function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.8?78:60;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+let p=0,last=0;const clock=new T.Clock();
+(function frame(){const t=clock.getElapsedTime(),dt=Math.min(.1,t-last);last=t;
+p+=(Math.min(1,Math.max(0,scrollY/max()))-p)*(1-Math.exp(-dt*5));
+const c=at(camPath,0,p),l=at(lookPath,1,p),s=p*8;
+cam.position.copy(c);cam.lookAt(l);sky.position.copy(c);tick.forEach(f=>f(t,dt,s));sun.position.set(c.x+30,45,c.z+15);sun.target.position.set(c.x,0,c.z-20);
+const i=Math.round(s),near=Math.abs(s-i)<.35;
+groups.forEach((g,j)=>g.style.display=near&&i==j?'flex':'none');
+$('title').textContent=names[i];$('title').style.opacity=near?1:0;
+$('ind').style.left=p*100+'%';dots.forEach((e,j)=>e.classList.toggle('on',i==j));
+ren.render(sc,cam);requestAnimationFrame(frame)})();
+})();
+</script></body></html>
